@@ -1,0 +1,20 @@
+# Flutter / Dart
+.dart_tool/
+.packages
+.pub-cache/
+.pub/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+
+# Build output
+dist/
+
+# E2E screenshots
+tool/e2e/out/
+
+# IDE / OS
+.idea/
+*.iml
+.vscode/
+.DS_Store

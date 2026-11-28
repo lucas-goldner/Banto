@@ -1,0 +1,135 @@
+# Banto（番頭）
+
+*Your head clerk for Play Console & App Store Connect.*
+
+Search any setting and jump straight to it, like Search Everywhere in your IDE.
+Google Play Console と App Store Connect の設定項目をフリーワードで検索して、すぐにその画面へ。
+
+A 番頭 (*banto*) was the head clerk of an Edo-period merchant house, who ran the
+shop and its books for the owner. Banto does the same for your store consoles.
+The command palette is its first job; more tools can follow.
+
+---
+
+## What it does
+
+- **Command palette inside the console.** Press **Shift twice** (like IntelliJ),
+  **⌘⇧K / Ctrl+Shift+K**, or click the toolbar icon.
+- **Jump to any page or setting.** 170 destinations (93 Play Console, 77 App Store Connect and Apple Developer),
+  each with English and Japanese
+  titles plus synonyms and jargon (`sha-1`, `iarc`, `p8`, `rtdn`, `段階的リリース`,
+  `署名鍵`, `年齢制限`…).
+- **Settings inside a page.** Entries such as *Age Rating*, *Phased Release* or
+  *Account deletion* open the right page, then scroll to the setting and
+  highlight it.
+- **Learns the console's real links.** Banto remembers every navigation link it
+  sees in the consoles. Pages missing from the catalog still become searchable,
+  and a learned link replaces Banto's guessed URL for the same title, so the
+  catalog fixes itself when Google or Apple move routes.
+- **"This page" search.** Headings, tabs, labels and buttons on the open page
+  are searchable too, and picking one scrolls there.
+- **Looks like the site it's on.** Google-style (Roboto, Google blue, flat
+  cards) on Play Console; Apple-style (Inter, Spotlight-like blue selection,
+  soft corners) on App Store Connect; Banto's own indigo-and-washi look
+  elsewhere. Each has light and dark variants that follow the OS setting.
+- **Search tuned for mixed Japanese and English.** Katakana and hiragana,
+  full-width and half-width characters, and spacing all match each other
+  (`データセーフティ` = `データ セーフティ`). Also matches word starts, acronyms
+  and typos (`dta sfty`).
+
+| Key | Action |
+| --- | --- |
+| `↑` `↓` / `Ctrl+N` `Ctrl+P` | Move selection |
+| `↵` | Open (same tab) |
+| `⌘/Ctrl + ↵` | Open in a new tab |
+| `Tab` / `Shift+Tab` | Cycle filter: All · This page · Play Console · App Store Connect |
+| `Esc` | Close |
+
+The UI uses only `package:flutter/widgets.dart`: no Material or Cupertino, so
+each console's look is drawn by hand. Icons are painted with `CustomPainter`.
+
+## Install (Chrome, unpacked)
+
+```bash
+./tool/build_chrome.sh
+```
+
+Then open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**
+and choose `dist/chrome`. The script also writes `dist/banto-chrome-<version>.zip`
+for uploading to the Chrome Web Store.
+
+Requires Flutter 3.50+ (Dart 3.14+).
+
+Safari support is planned. The extension code already uses `browser ?? chrome`
+APIs, so it will mostly mean running `xcrun safari-web-extension-converter`
+on a Safari build that keeps the non-Chromium CanvasKit.
+
+## How it works
+
+```
+console page ──content.js──▶ iframe (index.html, Flutter) ◀── bridge.js ── Dart (lib/)
+     ▲  indexes page, learns links, reveals anchors      postMessage RPC
+     └─ background.js: toolbar click / ⌘⇧K → toggle; opens new tabs
+```
+
+| Path | Role |
+| --- | --- |
+| `lib/src/catalog/` | Keyword-mapped destinations for Play (`play_catalog.dart`) and ASC/Apple Developer (`asc_catalog.dart`) |
+| `lib/src/search.dart` | Scoring: exact > prefix > word-start > substring > compact > acronym > fuzzy, with JP/EN normalization |
+| `lib/src/page_context.dart` | Reads developer/app ids from the tab URL and fills in URL templates |
+| `lib/src/index_builder.dart` | Merges catalog, learned links and page items |
+| `lib/src/palette.dart`, `theme.dart`, `icons.dart` | Custom UI (widgets only) |
+| `web/content.js` | Overlay, page index, highlight, link learning, double-Shift |
+| `web/bridge.js` | The `window.banto` API the Dart code calls |
+| `web/background.js` | Toolbar/shortcut routing, new-tab opening |
+
+### Adding or fixing destinations
+
+Add an entry to the relevant catalog:
+
+```dart
+_p('data-safety', 'Data safety', 'データ セーフティ', _content, '$_app/app-content/data-privacy-security',
+    kw: ['privacy label', 'data collection', 'データ収集'],
+    anchors: []),          // text to scroll to after the page loads; empty = page itself
+```
+
+URL placeholders: `{u}` (Google account index), `{dev}` (Play developer id) and
+`{app}` (Play app id, or the app's Apple ID on ASC). Entries that need an app
+open the app list when no app is selected.
+
+The catalog URLs are best guesses at each console's current routes and haven't
+all been checked against the live consoles. When a guess is wrong, browsing to
+that page once through the sidebar teaches Banto the real link. Please fix the
+catalog entry too.
+
+## Development
+
+```bash
+flutter test                 # unit + widget tests (search ranking, URL resolution, palette keyboard flow)
+flutter run -d chrome        # palette UI with mock data (no extension APIs)
+./tool/build_chrome.sh       # build the extension into dist/chrome
+node tool/e2e/smoke.mjs      # load dist/chrome in Chromium against mock console pages
+```
+
+`tool/e2e/smoke.mjs` serves fake Play Console and App Store Connect pages on the
+real hostnames, so the content script runs. It drives the palette with the
+keyboard and checks navigation, in-page highlight, learned links and Escape.
+Screenshots go to `tool/e2e/out/`.
+
+## Privacy
+
+Banto has no server and sends nothing anywhere. It reads only the console pages
+listed in `host_permissions` and stores learned links in `chrome.storage.local`
+on your machine. The one network fetch is Flutter's fallback font for Japanese
+text (Noto Sans JP from `fonts.gstatic.com`), loaded when Japanese characters
+are first drawn.
+
+## Fonts
+
+Inter (SIL OFL 1.1) and Roboto (SIL OFL 1.1) are bundled in `assets/fonts/`
+with their licenses.
+
+---
+
+Banto isn't affiliated with Google or Apple. Google Play and App Store Connect
+are trademarks of their owners.

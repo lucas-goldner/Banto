@@ -1,0 +1,62 @@
+{
+  "manifest_version": 3,
+  "name": "Banto",
+  "short_name": "Banto",
+  "version": "0.1.0",
+  "description": "Your head clerk for Play Console & App Store Connect. Search any setting and jump straight to it, like Search Everywhere in your IDE.",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_title": "Banto — search settings (double-Shift)",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "commands": {
+    "toggle-palette": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+K",
+        "mac": "Command+Shift+K"
+      },
+      "description": "Open the Banto command palette"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://play.google.com/console/*",
+        "https://appstoreconnect.apple.com/*",
+        "https://developer.apple.com/account/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["index.html"],
+      "matches": [
+        "https://play.google.com/*",
+        "https://appstoreconnect.apple.com/*",
+        "https://developer.apple.com/*"
+      ]
+    }
+  ],
+  "permissions": ["storage", "scripting"],
+  "host_permissions": [
+    "https://play.google.com/console/*",
+    "https://appstoreconnect.apple.com/*",
+    "https://developer.apple.com/account/*"
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  }
+}
