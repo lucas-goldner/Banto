@@ -1,0 +1,109 @@
+# Builds the Chrome extension and publishes it as a downloadable GitHub
+# Release.
+#
+#   push to release/**  → analyze, test, build, refresh the rolling
+#                          pre-release "release-<x>-latest"
+#   push tag v*          → same checks, then the official "Banto <version>"
+#                          release (the tag must match manifest.json)
+#   manual run           → build only; the zip is kept as a workflow artifact
+name: Release build
+
+on:
+  push:
+    branches: ['release/**']
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write # create releases and upload assets
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.1
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Test
+        run: flutter test
+
+      - name: Build extension
+        run: ./tool/build_chrome.sh
+
+      - name: Read version
+        id: version
+        run: |
+          version=$(jq -r .version web/manifest.json)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "zip=dist/banto-chrome-$version.zip" >> "$GITHUB_OUTPUT"
+
+      - name: Keep build as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: banto-chrome-${{ steps.version.outputs.version }}
+          path: ${{ steps.version.outputs.zip }}
+          retention-days: 30
+
+      - name: Write release notes
+        run: |
+          cat > release-notes.md <<NOTES
+          **Banto ${{ steps.version.outputs.version }}**: your head clerk for Play Console & App Store Connect.
+          Search any setting and jump straight to it, like Search Everywhere in your IDE.
+
+          ### Install (Chrome, Edge, Brave, Arc)
+          1. Download \`banto-chrome-${{ steps.version.outputs.version }}.zip\` below and unzip it into a folder you'll keep.
+          2. Open \`chrome://extensions\` and turn on **Developer mode**.
+          3. Click **Load unpacked** and choose the unzipped folder.
+          4. Reload your Play Console / App Store Connect tabs and press **Shift twice** (or ⌘⇧K / Ctrl+Shift+K).
+
+          Built from \`${GITHUB_SHA::7}\` on \`${GITHUB_REF_NAME}\`.
+          NOTES
+
+      - name: Publish official release (tag)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          ZIP: ${{ steps.version.outputs.zip }}
+        run: |
+          if [ "${GITHUB_REF_NAME#v}" != "$VERSION" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME doesn't match manifest.json version $VERSION"
+            exit 1
+          fi
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$ZIP" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "$ZIP" \
+              --title "Banto $VERSION" --notes-file release-notes.md --verify-tag --latest
+          fi
+
+      - name: Publish rolling pre-release (release branch)
+        if: startsWith(github.ref, 'refs/heads/release/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          ZIP: ${{ steps.version.outputs.zip }}
+        run: |
+          # release/1.0 → release-1.0-latest, moved to the newest commit each push.
+          tag="${GITHUB_REF_NAME//\//-}-latest"
+          gh release delete "$tag" --cleanup-tag --yes 2>/dev/null || true
+          gh release create "$tag" "$ZIP" \
+            --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "Banto $VERSION (latest ${GITHUB_REF_NAME} build)" \
+            --notes-file release-notes.md
