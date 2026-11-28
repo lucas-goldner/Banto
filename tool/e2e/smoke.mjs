@@ -25,7 +25,7 @@ header{height:48px;background:${accent};margin:-24px -40px 24px;}section{margin:
 const P = 'https://play.google.com/console/u/0/developers/111/app/222';
 const playNav = [
   ['Dashboard', '/app-dashboard'], ['Statistics', '/statistics'], ['Publishing overview', '/publishing'],
-  ['Production', '/tracks/production'], ['App content', '/app-content'], ['Main store listing', '/main-store-listing'],
+  ['Production', '/tracks/production'], ['App content', '/app-content/overview'], ['Default store listing', '/store-listings/default/edit'],
   ['Mystery new page', '/mystery-new-page'],
 ].map(([t, h]) => `<a href="${P}${h}">${t}</a>`).join('');
 const playBody = (h1) => `<h1>${h1}</h1><section><h2>Privacy policy</h2><button>Start</button></section>

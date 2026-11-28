@@ -32,6 +32,9 @@ void main() {
       'service account': 'play.api-access',
       'base plan': 'play.subscriptions',
       'rtdn': 'play.monetization-setup',
+      'sign in details': 'play.app-access',
+      'price experiments': 'play.price-experiments',
+      'license testing': 'play.license-testing',
     };
     cases.forEach((q, id) => test('Play: "$q"', () => expect(top(q, store: Store.play), id)));
 
@@ -49,6 +52,9 @@ void main() {
       'bundle id': 'asc.app-info',
       'demo account': 'asc.app-review-info',
       'remove from sale': 'asc.remove-from-sale',
+      'webhooks': 'asc.webhooks',
+      'asset library': 'asc.asset-library',
+      'nominations': 'asc.featuring-nominations',
     };
     asc.forEach((q, id) => test('ASC: "$q"', () => expect(top(q, store: Store.asc), id)));
   });

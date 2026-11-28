@@ -15,7 +15,7 @@ The command palette is its first job; more tools can follow.
 
 - **Command palette inside the console.** Press **Shift twice** (like IntelliJ),
   **⌘⇧K / Ctrl+Shift+K**, or click the toolbar icon.
-- **Jump to any page or setting.** 170 destinations (93 Play Console, 77 App Store Connect and Apple Developer),
+- **Jump to any page or setting.** 237 destinations (120 Play Console, 117 App Store Connect and Apple Developer),
   each with English and Japanese
   titles plus synonyms and jargon (`sha-1`, `iarc`, `p8`, `rtdn`, `段階的リリース`,
   `署名鍵`, `年齢制限`…).
@@ -124,10 +124,10 @@ URL placeholders: `{u}` (Google account index), `{dev}` (Play developer id) and
 open the app list when no app is selected.
 
 The help links are real, collected from the public help sites. The console
-catalog URLs are best guesses at each console's current routes and haven't
-all been checked against the live consoles. When a guess is wrong, browsing to
-that page once through the sidebar teaches Banto the real link. Please fix the
-catalog entry too.
+catalog URLs were checked against the live consoles in November 2026, but
+Google and Apple move routes. When one goes stale, browsing to that page once
+through the sidebar teaches Banto the real link. Please fix the catalog entry
+too.
 
 ### Refreshing the help index
 
