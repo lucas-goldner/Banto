@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Banto",
   "short_name": "Banto",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Your head clerk for Play Console & App Store Connect. Search any setting and jump straight to it, like Search Everywhere in your IDE.",
   "icons": {
     "16": "icons/icon-16.png",

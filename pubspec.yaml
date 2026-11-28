@@ -1,7 +1,7 @@
 name: banto
 description: "Banto — your head clerk for Play Console & App Store Connect"
 publish_to: 'none'
-version: 0.1.0+1
+version: 1.0.0+1
 
 environment:
   # Tested with Flutter 3.47.0 (Dart 3.13) and 3.50.1 (Dart 3.14).

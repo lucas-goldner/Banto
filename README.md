@@ -11,6 +11,24 @@ The command palette is its first job; more tools can follow.
 
 ---
 
+## Quick setup (2 minutes, no Flutter needed)
+
+1. **Download** `banto-chrome-<version>.zip` from the
+   [latest release](https://github.com/lucas-goldner/banto/releases/latest).
+2. **Unzip** it into a folder you'll keep (Chrome loads the extension from there).
+3. Open **`chrome://extensions`** and turn on **Developer mode** (top right).
+4. Click **Load unpacked** and choose the unzipped folder.
+5. **Reload** any open Play Console / App Store Connect tabs.
+6. Press **Shift twice** (or **⌘⇧K** / **Ctrl+Shift+K**) and start typing,
+   e.g. `data safety`, `署名鍵`, `age rating`.
+
+Works in Chrome and other Chromium browsers (Edge, Brave, Arc).
+
+**Updating:** download the new zip, replace the folder's contents, then click
+↻ on Banto's card in `chrome://extensions` and reload your console tabs.
+
+---
+
 ## What it does
 
 - **Command palette inside the console.** Press **Shift twice** (like IntelliJ),
@@ -73,21 +91,43 @@ list instead. ↗ means the result leaves the current console. Type `help`,
 The UI uses only `package:flutter/widgets.dart`: no Material or Cupertino, so
 each console's look is drawn by hand. Icons are painted with `CustomPainter`.
 
-## Install (Chrome, unpacked)
+## Build from source
 
 ```bash
 ./tool/build_chrome.sh
 ```
 
-Then open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**
-and choose `dist/chrome`. The script also writes `dist/banto-chrome-<version>.zip`
-for uploading to the Chrome Web Store.
+Then load `dist/chrome` as in Quick setup, steps 3–5. The script also writes
+`dist/banto-chrome-<version>.zip`, the file that gets published.
 
 Requires Flutter 3.47 or newer (tested with 3.47.0 and 3.50.1).
 
 Safari support is planned. The extension code already uses `browser ?? chrome`
 APIs, so it will mostly mean running `xcrun safari-web-extension-converter`
 on a Safari build that keeps the non-Chromium CanvasKit.
+
+## Releases
+
+`.github/workflows/release.yml` builds and publishes the extension
+automatically:
+
+| You push | CI does |
+| --- | --- |
+| a `release/**` branch (e.g. `release/1.0`) | analyze, test, build, and refresh the pre-release **`release-1.0-latest`** with the zip |
+| a tag `v*` (e.g. `v1.0.0`) | the same checks, then publishes the official release **Banto 1.0.0** with the zip (the tag must match `version` in `web/manifest.json`) |
+
+To cut a new version:
+
+1. Bump `version` in `web/manifest.json` and `pubspec.yaml`.
+2. Push the release branch, then tag it:
+
+```bash
+git checkout -b release/1.1 && git push -u origin release/1.1
+```
+
+```bash
+git tag v1.1.0 && git push origin v1.1.0
+```
 
 ## How it works
 
