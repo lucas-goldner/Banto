@@ -83,7 +83,7 @@ Then open `chrome://extensions`, turn on **Developer mode**, click **Load unpack
 and choose `dist/chrome`. The script also writes `dist/banto-chrome-<version>.zip`
 for uploading to the Chrome Web Store.
 
-Requires Flutter 3.50+ (Dart 3.14+).
+Requires Flutter 3.47 or newer (tested with 3.47.0 and 3.50.1).
 
 Safari support is planned. The extension code already uses `browser ?? chrome`
 APIs, so it will mostly mean running `xcrun safari-web-extension-converter`

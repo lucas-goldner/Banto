@@ -4,7 +4,8 @@ publish_to: 'none'
 version: 0.1.0+1
 
 environment:
-  sdk: ^3.14.0
+  # Tested with Flutter 3.47.0 (Dart 3.13) and 3.50.1 (Dart 3.14).
+  sdk: ^3.13.0
 
 # Deliberately no material / cupertino: the UI is built from
 # package:flutter/widgets.dart only, so it can mimic each console's own look.

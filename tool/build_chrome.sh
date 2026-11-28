@@ -6,7 +6,24 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-flutter build web --release --csp --no-web-resources-cdn --no-web-content-hash
+# Optional flags differ between Flutter versions: only pass what this one knows.
+flags=(--release --csp --no-web-resources-cdn)
+help=$(flutter build web -h 2>/dev/null || true)
+# Newer Flutter hashes file names by default; an extension wants stable names.
+if grep -q -- '--\[no-\]web-content-hash' <<<"$help"; then flags+=(--no-web-content-hash); fi
+if grep -q -- '--\[no-\]wasm-dry-run' <<<"$help"; then flags+=(--no-wasm-dry-run); fi
+
+flutter build web "${flags[@]}"
+# A build cache left by a different Flutter version can skip index.html.
+if [[ ! -f build/web/index.html ]]; then
+  echo "index.html missing (stale build cache?) — running flutter clean and rebuilding…" >&2
+  flutter clean >/dev/null
+  flutter build web "${flags[@]}"
+fi
+if [[ ! -f build/web/index.html ]]; then
+  echo "error: Flutter did not produce build/web/index.html" >&2
+  exit 1
+fi
 
 rm -rf dist/chrome && mkdir -p dist
 cp -R build/web dist/chrome
