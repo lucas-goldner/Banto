@@ -19,6 +19,11 @@ The command palette is its first job; more tools can follow.
   each with English and Japanese
   titles plus synonyms and jargon (`sha-1`, `iarc`, `p8`, `rtdn`, `段階的リリース`,
   `署名鍵`, `年齢制限`…).
+- **Official help & documentation built in.** 720 articles, each with
+  English and Japanese titles and URLs: Google Play Console Help (340), App
+  Store Connect Help (263), Apple Developer Account Help (94) and the App
+  Store Review Guidelines (50 numbered rules, such as `5.1.1`). Help opens in
+  a new tab, in Japanese when your browser is set to Japanese.
 - **Settings inside a page.** Entries such as *Age Rating*, *Phased Release* or
   *Account deletion* open the right page, then scroll to the setting and
   highlight it.
@@ -37,12 +42,32 @@ The command palette is its first job; more tools can follow.
   (`データセーフティ` = `データ セーフティ`). Also matches word starts, acronyms
   and typos (`dta sfty`).
 
+### Result types
+
+Each result has a type icon on a tile tinted by store (**green = Play**,
+**blue = Apple**), the store name before its breadcrumb, and a type label on
+the right:
+
+| Icon | Label | What it is | Opens |
+| --- | --- | --- | --- |
+| 📄 page | **Page** | A console page | Same tab |
+| 🎚 sliders | **Setting** | A setting inside a console page | Same tab, then scrolls to it and highlights it |
+| 🧭 compass | **Seen page** | A console page Banto learned from the sidebar | Same tab |
+| H / tab / button… | **On page** | An element on the page that's open now | Scrolls to it |
+| ? circle | **Help** | Play Console / App Store Connect / Apple Account help article | New tab ↗ |
+| 📖 book | **Guideline** | App Store Review Guidelines section | New tab ↗ |
+
+"pick app" means the destination needs an app selected; Banto opens the app
+list instead. ↗ means the result leaves the current console. Type `help`,
+`guideline` or `ヘルプ` together with a query to narrow by type, or press
+`Tab` until the **Help & docs** filter is selected.
+
 | Key | Action |
 | --- | --- |
 | `↑` `↓` / `Ctrl+N` `Ctrl+P` | Move selection |
 | `↵` | Open (same tab) |
 | `⌘/Ctrl + ↵` | Open in a new tab |
-| `Tab` / `Shift+Tab` | Cycle filter: All · This page · Play Console · App Store Connect |
+| `Tab` / `Shift+Tab` | Cycle filter: All · This page · Play Console · App Store Connect · Help & docs |
 | `Esc` | Close |
 
 The UI uses only `package:flutter/widgets.dart`: no Material or Cupertino, so
@@ -74,7 +99,8 @@ console page ──content.js──▶ iframe (index.html, Flutter) ◀── br
 
 | Path | Role |
 | --- | --- |
-| `lib/src/catalog/` | Keyword-mapped destinations for Play (`play_catalog.dart`) and ASC/Apple Developer (`asc_catalog.dart`) |
+| `lib/src/catalog/` | Keyword-mapped destinations for Play (`play_catalog.dart`) and ASC/Apple Developer (`asc_catalog.dart`); generated help index (`help_catalog.g.dart`) |
+| `tool/fetch_help.py` | Crawls the public help centers and review guidelines (EN + JA) into `help_catalog.g.dart` |
 | `lib/src/search.dart` | Scoring: exact > prefix > word-start > substring > compact > acronym > fuzzy, with JP/EN normalization |
 | `lib/src/page_context.dart` | Reads developer/app ids from the tab URL and fills in URL templates |
 | `lib/src/index_builder.dart` | Merges catalog, learned links and page items |
@@ -97,10 +123,22 @@ URL placeholders: `{u}` (Google account index), `{dev}` (Play developer id) and
 `{app}` (Play app id, or the app's Apple ID on ASC). Entries that need an app
 open the app list when no app is selected.
 
-The catalog URLs are best guesses at each console's current routes and haven't
+The help links are real, collected from the public help sites. The console
+catalog URLs are best guesses at each console's current routes and haven't
 all been checked against the live consoles. When a guess is wrong, browsing to
 that page once through the sidebar teaches Banto the real link. Please fix the
 catalog entry too.
+
+### Refreshing the help index
+
+```bash
+python3 tool/fetch_help.py
+```
+
+This crawls the Play Console Help topic tree, the App Store Connect and Apple
+Account help tables of contents, and the review guidelines, then rewrites
+`lib/src/catalog/help_catalog.g.dart`. Run it whenever Google or Apple
+reorganize their docs.
 
 ## Development
 

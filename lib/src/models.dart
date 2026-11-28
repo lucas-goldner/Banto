@@ -25,6 +25,30 @@ enum EntrySource {
 
   /// A heading, label, tab or button on the page that is open right now.
   page,
+
+  /// Official help / documentation (lib/src/catalog/help_catalog.g.dart).
+  help,
+}
+
+/// What a result *is*, shown to the user as an icon + label.
+enum EntryKind {
+  /// A page in the console.
+  consolePage,
+
+  /// A setting inside a console page (opens the page, then highlights it).
+  consoleSetting,
+
+  /// A help-center / documentation article.
+  help,
+
+  /// A section of the App Store Review Guidelines.
+  guideline,
+
+  /// A console page Banto discovered in the sidebar.
+  learned,
+
+  /// Something on the page that is open right now.
+  onPage,
 }
 
 /// A destination the palette can jump to.
@@ -41,7 +65,10 @@ class Entry {
     this.anchors = const [],
     this.source = EntrySource.catalog,
     this.pageItemId,
-  });
+    this.urlJa,
+    EntryKind? kind,
+  // ignore: prefer_initializing_formals
+  }) : _kind = kind;
 
   final String id;
   final Store? store;
@@ -67,6 +94,23 @@ class Entry {
   /// element.
   final String? pageItemId;
 
+  /// Japanese version of [url], used when the UI is in Japanese.
+  final String? urlJa;
+
+  final EntryKind? _kind;
+
+  EntryKind get kind =>
+      _kind ??
+      switch (source) {
+        EntrySource.page => EntryKind.onPage,
+        EntrySource.learned => EntryKind.learned,
+        EntrySource.help => EntryKind.help,
+        EntrySource.catalog => anchors.isEmpty ? EntryKind.consolePage : EntryKind.consoleSetting,
+      };
+
+  /// Opens outside the console (help sites, documentation).
+  bool get isExternal => source == EntrySource.help;
+
   bool get needsApp => url.contains('{app}');
 
   Entry copyWith({String? url, EntrySource? source}) => Entry(
@@ -81,6 +125,8 @@ class Entry {
         anchors: anchors,
         source: source ?? this.source,
         pageItemId: pageItemId,
+        urlJa: urlJa,
+        kind: _kind,
       );
 }
 

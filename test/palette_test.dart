@@ -61,6 +61,29 @@ void main() {
     expect(bridge.opened, isEmpty);
   });
 
+  testWidgets('help articles open in a new tab', (tester) async {
+    final bridge = await pump(tester);
+    await tester.enterText(find.byKey(const Key('banto-query')), 'help data safety');
+    await tester.pumpAndSettle();
+    expect(find.text('Help'), findsWidgets);
+    await tester.testTextInput.receiveAction(TextInputAction.go);
+    await tester.pumpAndSettle();
+    expect(bridge.opened.single.$1, startsWith('https://support.google.com/'));
+    expect(bridge.opened.single.$3, isTrue);
+  });
+
+  testWidgets('Help filter shows only help & docs', (tester) async {
+    await pump(tester);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+    final state = tester.state<PaletteState>(find.byType(Palette));
+    expect(state.results, isNotEmpty);
+    expect(state.results.every((e) => e.source == EntrySource.help), isTrue);
+  });
+
   testWidgets('Escape closes', (tester) async {
     final bridge = await pump(tester);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);

@@ -12,7 +12,7 @@ import 'page_context.dart';
 import 'search.dart';
 import 'theme.dart';
 
-enum Filter { all, page, play, asc }
+enum Filter { all, page, play, asc, help }
 
 extension on Filter {
   String label(bool ja) => switch (this) {
@@ -20,6 +20,7 @@ extension on Filter {
         Filter.page => ja ? 'このページ' : 'This page',
         Filter.play => 'Play Console',
         Filter.asc => 'App Store Connect',
+        Filter.help => ja ? 'ヘルプ・ドキュメント' : 'Help & docs',
       };
 
   bool accepts(Entry e) => switch (this) {
@@ -27,6 +28,7 @@ extension on Filter {
         Filter.page => e.source == EntrySource.page,
         Filter.play => e.store == Store.play && e.source != EntrySource.page,
         Filter.asc => e.store == Store.asc && e.source != EntrySource.page,
+        Filter.help => e.source == EntrySource.help,
       };
 }
 
@@ -212,7 +214,8 @@ class PaletteState extends State<Palette> {
         .where(_filter.accepts)
         .where((e) =>
             _filter == Filter.page ||
-            (e.source != EntrySource.page && e.anchors.isEmpty && (store == null || e.store == store)))
+            _filter == Filter.help ||
+            (e.kind == EntryKind.consolePage && (store == null || e.store == store)))
         .toList();
     // With an app open, its own pages come before account-level ones.
     final ordered = widget.ctx.appId == null
@@ -254,8 +257,10 @@ class PaletteState extends State<Palette> {
       return;
     }
     final r = resolve(e, widget.ctx);
-    final otherSite = widget.mode == BridgeMode.overlay && widget.ctx.store != e.store;
-    await widget.bridge.open(r.url, anchors: r.anchors, newTab: newTab || otherSite);
+    final url = widget.japanese && e.urlJa != null ? e.urlJa! : r.url;
+    // Help/docs always open beside the console; so does the other store's console.
+    final otherSite = e.isExternal || (widget.mode == BridgeMode.overlay && widget.ctx.store != e.store);
+    await widget.bridge.open(url, anchors: r.anchors, newTab: newTab || otherSite);
   }
 
   void _activateSelected() {
@@ -439,11 +444,18 @@ class PaletteState extends State<Palette> {
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
       child: Row(
         children: [
-          for (final f in Filter.values) ...[
-            _Pill(label: f.label(ja), selected: f == _filter, onTap: () => _setFilter(f)),
-            const SizedBox(width: 6),
-          ],
-          const Spacer(),
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(children: [
+                for (final f in Filter.values) ...[
+                  _Pill(label: f.label(ja), selected: f == _filter, onTap: () => _setFilter(f)),
+                  const SizedBox(width: 6),
+                ],
+              ]),
+            ),
+          ),
+          const SizedBox(width: 8),
           Text(
             '${_results.length}${_results.length >= _maxResults ? '+' : ''}',
             style: TextStyle(fontSize: 12, color: s.textMuted),
@@ -601,20 +613,39 @@ class _ResultRow extends StatelessWidget {
   final VoidCallback onHover;
   final VoidCallback onTap;
 
-  Glyph get _glyph {
-    if (entry.source == EntrySource.page) {
-      return switch (entry.keywords.firstOrNull) {
-        'heading' => Glyph.heading,
-        'tab' => Glyph.tab,
-        'button' => Glyph.button,
-        'link' => Glyph.link,
-        'label' => Glyph.label,
-        _ => Glyph.text,
+  Glyph get _glyph => switch (entry.kind) {
+        EntryKind.onPage => switch (entry.keywords.firstOrNull) {
+            'heading' => Glyph.heading,
+            'tab' => Glyph.tab,
+            'button' => Glyph.button,
+            'link' => Glyph.link,
+            'label' => Glyph.label,
+            _ => Glyph.text,
+          },
+        EntryKind.learned => Glyph.explore,
+        EntryKind.consoleSetting => Glyph.setting,
+        EntryKind.consolePage => Glyph.page,
+        EntryKind.help => Glyph.help,
+        EntryKind.guideline => Glyph.guideline,
       };
+
+  String get _kindLabel => switch (entry.kind) {
+        EntryKind.consolePage => japanese ? 'ページ' : 'Page',
+        EntryKind.consoleSetting => japanese ? '設定' : 'Setting',
+        EntryKind.help => japanese ? 'ヘルプ' : 'Help',
+        EntryKind.guideline => japanese ? 'ガイドライン' : 'Guideline',
+        EntryKind.learned => japanese ? '検出したページ' : 'Seen page',
+        EntryKind.onPage => japanese ? 'このページ' : 'On page',
+      };
+
+  /// Store name shown before the section, unless the section already says it.
+  String? _storePrefix(String section) {
+    final store = entry.store;
+    if (store == null || entry.kind == EntryKind.onPage) return null;
+    if (section.startsWith(store.label) || section.startsWith('Apple') || section.startsWith('App Review')) {
+      return null;
     }
-    if (entry.source == EntrySource.learned) return Glyph.explore;
-    if (entry.anchors.isNotEmpty) return Glyph.setting;
-    return Glyph.page;
+    return store.label;
   }
 
   @override
@@ -622,14 +653,16 @@ class _ResultRow extends StatelessWidget {
     final s = BantoTheme.of(context);
     final fg = selected ? s.onSelected : s.text;
     final muted = selected ? s.onSelectedMuted : s.textMuted;
+    final filledSelection = selected && s.selectionUnderline;
+    final tint = s.storeColor(entry.store ?? ctx.store);
+    final iconColor = filledSelection ? s.onSelected : tint;
     final title = japanese ? entry.titleJa : entry.title;
     final alt = japanese ? entry.title : entry.titleJa;
     final section = japanese ? entry.sectionJa : entry.section;
-    final isPage = entry.source == EntrySource.page;
-    final pickApp = !isPage && entry.store != null && resolve(entry, ctx).fallback;
-    final otherStore = !isPage && entry.store != null && entry.store != ctx.store;
-
-    final subtitle = alt != title && alt.isNotEmpty ? '$section  ·  $alt' : section;
+    final consoleEntry = entry.source == EntrySource.catalog || entry.source == EntrySource.learned;
+    final pickApp = consoleEntry && entry.store != null && resolve(entry, ctx).fallback;
+    final leavesConsole = entry.isExternal || (consoleEntry && entry.store != null && entry.store != ctx.store);
+    final prefix = _storePrefix(section);
 
     return MouseRegion(
       onEnter: (_) => onHover(),
@@ -638,14 +671,24 @@ class _ResultRow extends StatelessWidget {
         onTap: onTap,
         child: Container(
           margin: const EdgeInsets.symmetric(vertical: 1),
-          padding: const EdgeInsets.symmetric(horizontal: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 8),
           decoration: BoxDecoration(
             color: selected ? s.selected : const Color(0x00000000),
             borderRadius: BorderRadius.circular(s.rowRadius),
           ),
           child: Row(
             children: [
-              GlyphIcon(_glyph, size: 18, color: selected ? fg : s.textMuted),
+              // Kind icon on a store-tinted tile: green = Play, blue = Apple.
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: filledSelection ? s.onSelected.withValues(alpha: 0.18) : tint.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(s.rowRadius + 2),
+                ),
+                alignment: Alignment.center,
+                child: GlyphIcon(_glyph, size: 18, color: iconColor),
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -657,15 +700,26 @@ class _ResultRow extends StatelessWidget {
                       query: query,
                       style: TextStyle(fontSize: 14, color: fg, fontWeight: FontWeight.w500),
                       highlight: TextStyle(
-                        color: selected && s.selectionUnderline ? fg : s.highlight,
+                        color: filledSelection ? fg : s.highlight,
                         fontWeight: FontWeight.w700,
-                        decoration: selected && s.selectionUnderline ? TextDecoration.underline : null,
+                        decoration: filledSelection ? TextDecoration.underline : null,
                         decorationColor: fg,
                       ),
                     ),
                     const SizedBox(height: 2),
-                    Text(
-                      subtitle,
+                    Text.rich(
+                      TextSpan(children: [
+                        if (prefix != null)
+                          TextSpan(
+                            text: '$prefix  ›  ',
+                            style: TextStyle(
+                              color: filledSelection ? muted : tint,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        TextSpan(text: section),
+                        if (alt != title && alt.isNotEmpty) TextSpan(text: '  ·  $alt'),
+                      ]),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 12, color: muted),
@@ -674,20 +728,26 @@ class _ResultRow extends StatelessWidget {
                 ),
               ),
               if (pickApp) _Tag(japanese ? 'アプリを選択' : 'pick app', color: muted, outlined: true),
-              if (entry.source == EntrySource.learned) _Tag(japanese ? '検出' : 'seen', color: muted, outlined: true),
-              if (otherStore) ...[
-                _Tag(entry.store!.shortLabel, color: muted, outlined: false, fill: selected ? null : s.chip),
-                if (ctx.store != null)
-                  Padding(
-                    padding: const EdgeInsets.only(left: 4),
-                    child: GlyphIcon(Glyph.external, size: 14, color: muted),
-                  ),
-              ],
-              if (selected)
+              _Tag(
+                _kindLabel,
+                color: filledSelection ? s.onSelected : tint,
+                outlined: false,
+                fill: filledSelection ? s.onSelected.withValues(alpha: 0.18) : tint.withValues(alpha: 0.10),
+              ),
+              if (leavesConsole)
                 Padding(
-                  padding: const EdgeInsets.only(left: 8),
-                  child: GlyphIcon(Glyph.enter, size: 16, color: muted),
+                  padding: const EdgeInsets.only(left: 6),
+                  child: GlyphIcon(Glyph.external, size: 14, color: muted),
                 ),
+              SizedBox(
+                width: 24,
+                child: selected
+                    ? Align(
+                        alignment: Alignment.centerRight,
+                        child: GlyphIcon(Glyph.enter, size: 16, color: muted),
+                      )
+                    : null,
+              ),
             ],
           ),
         ),

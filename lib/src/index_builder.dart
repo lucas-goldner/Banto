@@ -3,12 +3,17 @@
 library;
 
 import 'catalog/asc_catalog.dart';
+import 'catalog/help_catalog.g.dart';
 import 'catalog/play_catalog.dart';
 import 'models.dart';
 import 'page_context.dart';
 import 'search.dart';
 
-List<Entry> get builtInCatalog => [...playCatalog, ...ascCatalog];
+/// Console destinations (hand-written, keyword-mapped).
+List<Entry> get consoleCatalog => [...playCatalog, ...ascCatalog];
+
+/// Everything built in: console destinations + help & documentation.
+List<Entry> get builtInCatalog => [...consoleCatalog, ...helpCatalog];
 
 String _key(String s) => normalize(s).replaceAll(RegExp(r'[\s　]+'), '');
 
@@ -34,6 +39,7 @@ List<Entry> buildEntries({
   for (final e in base) {
     final i = out.length;
     out.add(e);
+    if (e.source != EntrySource.catalog) continue; // learned links only match console pages
     byTitle.putIfAbsent('${e.store?.name}|${_key(e.title)}', () => i);
     byTitle.putIfAbsent('${e.store?.name}|${_key(e.titleJa)}', () => i);
     knownUrls.add('${e.store?.name}|${e.url}');

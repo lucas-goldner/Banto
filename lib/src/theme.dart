@@ -30,7 +30,21 @@ class BantoStyle {
     required this.inputFontSize,
     this.letterSpacing = 0,
     this.selectionUnderline = false,
+    this.playColor = const Color(0xFF01875F),
+    this.ascColor = const Color(0xFF0071E3),
+    this.neutralColor = const Color(0xFF6B7280),
   });
+
+  /// Tint used to mark which store a result belongs to.
+  final Color playColor;
+  final Color ascColor;
+  final Color neutralColor;
+
+  Color storeColor(Store? store) => switch (store) {
+        Store.play => playColor,
+        Store.asc => ascColor,
+        null => neutralColor,
+      };
 
   final String fontFamily;
   final Color panel;
@@ -132,6 +146,9 @@ const playDark = BantoStyle(
   radius: 8,
   rowRadius: 4,
   shadow: [BoxShadow(color: Color(0x99000000), blurRadius: 24, offset: Offset(0, 8))],
+  playColor: Color(0xFF81C995),
+  ascColor: Color(0xFF409CFF),
+  neutralColor: Color(0xFF9AA4B2),
   inputFontSize: 18,
   letterSpacing: 0.1,
 );
@@ -181,6 +198,9 @@ const ascDark = BantoStyle(
   radius: 16,
   rowRadius: 8,
   shadow: [BoxShadow(color: Color(0x99000000), blurRadius: 40, offset: Offset(0, 16))],
+  playColor: Color(0xFF81C995),
+  ascColor: Color(0xFF409CFF),
+  neutralColor: Color(0xFF9AA4B2),
   inputFontSize: 20,
   letterSpacing: -0.2,
   selectionUnderline: true,
@@ -227,5 +247,8 @@ const bantoDark = BantoStyle(
   radius: 12,
   rowRadius: 6,
   shadow: [BoxShadow(color: Color(0x99000000), blurRadius: 32, offset: Offset(0, 12))],
+  playColor: Color(0xFF81C995),
+  ascColor: Color(0xFF409CFF),
+  neutralColor: Color(0xFF9AA4B2),
   inputFontSize: 18,
 );

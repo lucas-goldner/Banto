@@ -62,6 +62,37 @@ void main() {
     expect(top('dta sfty', store: Store.play), 'play.data-safety');
   });
 
+  group('help & documentation', () {
+    test('has help for both stores and the review guidelines', () {
+      final help = builtInCatalog.where((e) => e.source == EntrySource.help).toList();
+      expect(help.where((e) => e.store == Store.play).length, greaterThan(200));
+      expect(help.where((e) => e.store == Store.asc && e.kind == EntryKind.help).length, greaterThan(200));
+      expect(help.where((e) => e.kind == EntryKind.guideline).length, greaterThan(30));
+      expect(help.every((e) => e.url.startsWith('https://') && e.urlJa != null), isTrue);
+    });
+
+    test('console destinations outrank help articles', () {
+      expect(search(index, 'data safety', currentStore: Store.play).first.entry.kind,
+          isNot(EntryKind.help));
+    });
+
+    test('kind words narrow to help', () {
+      final r = search(index, 'help data safety', currentStore: Store.play).first.entry;
+      expect(r.kind, EntryKind.help);
+    });
+
+    test('guideline numbers are searchable', () {
+      expect(top('5.1.1', store: Store.asc), 'guideline.5.1.1');
+      expect(top('guideline 4.3', store: Store.asc), 'guideline.4.3');
+    });
+
+    test('Japanese help titles are searchable', () {
+      final r = search(index, 'ヘルプ 年齢', currentStore: Store.asc);
+      expect(r, isNotEmpty);
+      expect(r.first.entry.kind, anyOf(EntryKind.help, EntryKind.guideline));
+    });
+  });
+
   test('nonsense matches nothing', () {
     expect(search(index, 'zzqqxx'), isEmpty);
   });

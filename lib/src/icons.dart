@@ -5,7 +5,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
-enum Glyph { search, page, setting, explore, heading, tab, button, link, label, text, external, enter, store }
+enum Glyph { search, page, setting, explore, heading, tab, button, link, label, text, external, enter, store, help, guideline }
 
 class GlyphIcon extends StatelessWidget {
   const GlyphIcon(this.glyph, {super.key, this.size = 20, required this.color});
@@ -132,6 +132,30 @@ class _GlyphPainter extends CustomPainter {
         canvas.drawPath(path, p);
         line(6, 13, 10, 9);
         line(6, 13, 10, 17);
+      case Glyph.help:
+        canvas.drawCircle(const Offset(12, 12), 8.5, p);
+        final q = Path()
+          ..moveTo(9.5, 9.6)
+          ..cubicTo(9.5, 6.6, 14.6, 6.6, 14.6, 9.6)
+          ..cubicTo(14.6, 11.4, 12, 11.6, 12, 13.6);
+        canvas.drawPath(q, p);
+        canvas.drawCircle(const Offset(12, 16.8), 1.15, fill);
+      case Glyph.guideline:
+        // Open book.
+        final left = Path()
+          ..moveTo(12, 7)
+          ..cubicTo(10, 5.4, 6.5, 5, 3.5, 5.6)
+          ..lineTo(3.5, 18.4)
+          ..cubicTo(6.5, 17.8, 10, 18.2, 12, 19.8)
+          ..close();
+        final right = Path()
+          ..moveTo(12, 7)
+          ..cubicTo(14, 5.4, 17.5, 5, 20.5, 5.6)
+          ..lineTo(20.5, 18.4)
+          ..cubicTo(17.5, 17.8, 14, 18.2, 12, 19.8)
+          ..close();
+        canvas.drawPath(left, p);
+        canvas.drawPath(right, p);
       case Glyph.store:
         // A shop awning (番頭's storefront).
         final awning = Path()

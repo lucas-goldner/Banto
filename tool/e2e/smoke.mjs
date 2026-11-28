@@ -83,6 +83,14 @@ await tab.screenshot({ path: `${out}/play-empty.png` });
 await tab.keyboard.type('data safety');
 await tab.waitForTimeout(500);
 await tab.screenshot({ path: `${out}/play-search.png` });
+await tab.keyboard.press('Tab'); // → This page
+await tab.keyboard.press('Tab'); // → Play Console
+await tab.keyboard.press('Tab'); // → App Store Connect
+await tab.keyboard.press('Tab'); // → Help & docs
+await tab.waitForTimeout(400);
+await tab.screenshot({ path: `${out}/play-help-filter.png` });
+await tab.keyboard.press('Tab'); // → All
+await tab.waitForTimeout(200);
 await tab.keyboard.press('Enter');
 await tab.waitForURL(/data-privacy-security/, { timeout: 10000 });
 check(tab.url() === `${P}/app-content/data-privacy-security`, `Play: "data safety" → ${tab.url()}`);
@@ -126,6 +134,14 @@ await tab.waitForTimeout(400);
 await tab.keyboard.press('Enter');
 await tab.waitForURL(/version\/inflight/, { timeout: 10000 }).catch(() => {});
 check(tab.url() === `${A}/distribution/ios/version/inflight`, `ASC: "phased" → ${tab.url()}`);
+
+// Mixed result kinds (pages, settings, help, guidelines) side by side.
+await openPalette();
+await tab.keyboard.type('privacy');
+await tab.waitForTimeout(500);
+await tab.screenshot({ path: `${out}/asc-mixed.png` });
+await tab.keyboard.press('Escape');
+await tab.waitForTimeout(300);
 
 // Escape closes.
 await tab.goto(`${A}/distribution/info`);

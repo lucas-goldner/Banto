@@ -54,7 +54,7 @@ double? scoreToken(String q, String t) {
   if (qc.isEmpty) return null;
   if (tc.contains(qc)) return 62;
   if (qc.length >= 2 && _acronym(t).startsWith(qc)) return 58;
-  return _fuzzy(qc, tc);
+  return _fuzzy(qc, t);
 }
 
 /// Subsequence match with a bonus for consecutive characters. Rejects
@@ -78,6 +78,8 @@ double? _fuzzy(String q, String t) {
   }
   final span = last - first + 1;
   if (span > q.length * 3 + 2) return null;
+  // Typos stay inside one word: "dta" ≈ "data", but "data" ≉ "chilD sAfeTy stAndards".
+  if (_sep.hasMatch(t.substring(first, last + 1))) return null;
   final density = q.length / span;
   return 20 + density * 20 - (runs - 1) * 3;
 }
@@ -104,7 +106,18 @@ class IndexedEntry {
           _Field(normalize(entry.section), 0.45),
           _Field(normalize(entry.sectionJa), 0.45),
           _Field(normalize(_pathOf(entry.url)), 0.3),
+          _Field(_kindWords[entry.kind]!, 0.5),
         ];
+
+  /// Lets people narrow by type: "help data safety", "ガイドライン 5.1.1".
+  static final _kindWords = {
+    EntryKind.consolePage: normalize('page ページ'),
+    EntryKind.consoleSetting: normalize('setting 設定'),
+    EntryKind.help: normalize('help docs documentation ヘルプ ドキュメント'),
+    EntryKind.guideline: normalize('guideline guidelines review rule ガイドライン 審査'),
+    EntryKind.learned: normalize('page ページ'),
+    EntryKind.onPage: normalize('this page このページ'),
+  };
 
   final Entry entry;
   final List<_Field> _fields;
@@ -171,6 +184,8 @@ List<SearchResult> search(
     if (currentStore != null && e.store == currentStore) adjusted += 12;
     if (currentStore != null && e.store != null && e.store != currentStore) adjusted -= 6;
     if (e.source == EntrySource.page) adjusted -= 4;
+    // Console destinations first; help is there when nothing in the console matches as well.
+    if (e.source == EntrySource.help) adjusted -= 7;
     if (e.anchors.isEmpty && e.source == EntrySource.catalog) adjusted += 1.5;
     results.add(SearchResult(e, adjusted));
   }
